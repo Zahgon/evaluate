@@ -58,7 +58,7 @@ class AutomaticSpeechRecognitionEvaluator(Evaluator):
         super().__init__(task, default_metric_name=default_metric_name)
 
     def predictions_processor(self, predictions, label_mapping):
-        return {"predictions": [pred["text"] for pred in predictions]}
+        pass
 
     @add_start_docstrings(EVALUTOR_COMPUTE_START_DOCSTRING)
     @add_end_docstrings(EVALUATOR_COMPUTE_RETURN_DOCSTRING, TASK_DOCUMENTATION)
@@ -89,24 +89,4 @@ class AutomaticSpeechRecognitionEvaluator(Evaluator):
         generation_kwargs (`Dict`, *optional*, defaults to `None`):
             The generation kwargs are passed to the pipeline and set the text generation strategy.
         """
-
-        if generation_kwargs is not None:
-            self.PIPELINE_KWARGS.update(generation_kwargs)
-
-        result = super().compute(
-            model_or_pipeline=model_or_pipeline,
-            data=data,
-            subset=subset,
-            split=split,
-            metric=metric,
-            tokenizer=tokenizer,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            device=device,
-            random_state=random_state,
-            input_column=input_column,
-            label_column=label_column,
-        )
-
-        return result
+        pass

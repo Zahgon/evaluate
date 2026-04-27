@@ -50,34 +50,20 @@ class FileFreeLock(BaseFileLock):
         self._lock_file_fd = None
 
     def _acquire(self):
-        try:
-            self.filelock.acquire(timeout=0.01, poll_interval=0.02)  # Try to lock once
-        except Timeout:
-            # We couldn't acquire the lock, the file is locked!
-            self._lock_file_fd = self.filelock.lock_file
-        else:
-            # We were able to acquire the lock, the file is not yet locked!
-            self.filelock.release()
-            self._lock_file_fd = None
+        pass
 
     def _release(self):
-        self._lock_file_fd = None
+        pass
 
     @property
     def is_locked(self) -> bool:
-        return self._lock_file_fd is not None
+        pass
 
 
 # lists - summarize long lists similarly to NumPy
 # arrays/tensors - let the frameworks control formatting
 def summarize_if_long_list(obj):
-    if type(obj) is not list or len(obj) <= 6:
-        return f"{obj}"
-
-    def format_chunk(chunk):
-        return ", ".join(repr(x) for x in chunk)
-
-    return f"[{format_chunk(obj[:3])}, ..., {format_chunk(obj[-3:])}]"
+    pass
 
 
 class EvaluationModuleInfoMixin:
@@ -95,55 +81,55 @@ class EvaluationModuleInfoMixin:
 
     @property
     def name(self) -> str:
-        return self._module_info.module_name
+        pass
 
     @property
     def experiment_id(self) -> Optional[str]:
-        return self._module_info.experiment_id
+        pass
 
     @property
     def description(self) -> str:
-        return self._module_info.description
+        pass
 
     @property
     def citation(self) -> str:
-        return self._module_info.citation
+        pass
 
     @property
     def features(self) -> Features:
-        return self._module_info.features
+        pass
 
     @property
     def inputs_description(self) -> str:
-        return self._module_info.inputs_description
+        pass
 
     @property
     def homepage(self) -> Optional[str]:
-        return self._module_info.homepage
+        pass
 
     @property
     def license(self) -> str:
-        return self._module_info.license
+        pass
 
     @property
     def codebase_urls(self) -> Optional[List[str]]:
-        return self._module_info.codebase_urls
+        pass
 
     @property
     def reference_urls(self) -> Optional[List[str]]:
-        return self._module_info.reference_urls
+        pass
 
     @property
     def streamable(self) -> bool:
-        return self._module_info.streamable
+        pass
 
     @property
     def format(self) -> Optional[str]:
-        return self._module_info.format
+        pass
 
     @property
     def module_type(self) -> str:
-        return self._module_info.module_type
+        pass
 
 
 class EvaluationModule(EvaluationModuleInfoMixin):
@@ -269,148 +255,29 @@ class EvaluationModule(EvaluationModuleInfoMixin):
             self._data_dir_root/self.name/self.config_name/self.hash (if not none)/
         If any of these element is missing or if ``with_version=False`` the corresponding subfolders are dropped.
         """
-        builder_data_dir = self._data_dir_root
-        builder_data_dir = os.path.join(builder_data_dir, self.name, self.config_name)
-        os.makedirs(builder_data_dir, exist_ok=True)
-        return builder_data_dir
+        pass
 
     def _create_cache_file(self, timeout=1) -> Tuple[str, FileLock]:
         """Create a new cache file. If the default cache file is used, we generated a new hash."""
-        file_path = os.path.join(self.data_dir, f"{self.experiment_id}-{self.num_process}-{self.process_id}.arrow")
-        filelock = None
-        for i in range(self.max_concurrent_cache_files):
-            filelock = FileLock(file_path + ".lock")
-            try:
-                filelock.acquire(timeout=timeout)
-            except Timeout:
-                # If we have reached the max number of attempts or we are not allow to find a free name (distributed setup)
-                # We raise an error
-                if self.num_process != 1:
-                    raise ValueError(
-                        f"Error in _create_cache_file: another evaluation module instance is already using the local cache file at {file_path}. "
-                        f"Please specify an experiment_id (currently: {self.experiment_id}) to avoid collision "
-                        f"between distributed evaluation module instances."
-                    ) from None
-                if i == self.max_concurrent_cache_files - 1:
-                    raise ValueError(
-                        f"Cannot acquire lock, too many evaluation module instance are operating concurrently on this file system."
-                        f"You should set a larger value of max_concurrent_cache_files when creating the evaluation module "
-                        f"(current value is {self.max_concurrent_cache_files})."
-                    ) from None
-                # In other cases (allow to find new file name + not yet at max num of attempts) we can try to sample a new hashing name.
-                file_uuid = str(uuid.uuid4())
-                file_path = os.path.join(
-                    self.data_dir, f"{self.experiment_id}-{file_uuid}-{self.num_process}-{self.process_id}.arrow"
-                )
-            else:
-                break
-
-        return file_path, filelock
+        pass
 
     def _get_all_cache_files(self) -> Tuple[List[str], List[FileLock]]:
         """Get a lock on all the cache files in a distributed setup.
         We wait for timeout second to let all the distributed node finish their tasks (default is 100 seconds).
         """
-        if self.num_process == 1:
-            if self.cache_file_name is None:
-                raise ValueError(
-                    "Evaluation module cache file doesn't exist. Please make sure that you call `add` or `add_batch` "
-                    "at least once before calling `compute`."
-                )
-            file_paths = [self.cache_file_name]
-        else:
-            file_paths = [
-                os.path.join(self.data_dir, f"{self.experiment_id}-{self.num_process}-{process_id}.arrow")
-                for process_id in range(self.num_process)
-            ]
-
-        # Let's acquire a lock on each process files to be sure they are finished writing
-        filelocks = []
-        for process_id, file_path in enumerate(file_paths):
-            if process_id == 0:  # process 0 already has its lock file
-                filelocks.append(self.filelock)
-            else:
-                filelock = FileLock(file_path + ".lock")
-                try:
-                    filelock.acquire(timeout=self.timeout)
-                except Timeout:
-                    raise ValueError(
-                        f"Cannot acquire lock on cached file {file_path} for process {process_id}."
-                    ) from None
-                else:
-                    filelocks.append(filelock)
-
-        return file_paths, filelocks
+        pass
 
     def _check_all_processes_locks(self):
-        expected_lock_file_names = [
-            os.path.join(self.data_dir, f"{self.experiment_id}-{self.num_process}-{process_id}.arrow.lock")
-            for process_id in range(self.num_process)
-        ]
-        for expected_lock_file_name in expected_lock_file_names:
-            nofilelock = FileFreeLock(expected_lock_file_name)
-            try:
-                nofilelock.acquire(timeout=self.timeout)
-            except Timeout:
-                raise ValueError(
-                    f"Expected to find locked file {expected_lock_file_name} from process {self.process_id} but it doesn't exist."
-                ) from None
-            else:
-                nofilelock.release()
+        pass
 
     def _check_rendez_vous(self):
-        expected_lock_file_name = os.path.join(self.data_dir, f"{self.experiment_id}-{self.num_process}-0.arrow.lock")
-        nofilelock = FileFreeLock(expected_lock_file_name)
-        try:
-            nofilelock.acquire(timeout=self.timeout)
-        except Timeout:
-            raise ValueError(
-                f"Expected to find locked file {expected_lock_file_name} from process {self.process_id} but it doesn't exist."
-            ) from None
-        else:
-            nofilelock.release()
-        lock_file_name = os.path.join(self.data_dir, f"{self.experiment_id}-{self.num_process}-rdv.lock")
-        rendez_vous_lock = FileLock(lock_file_name)
-        try:
-            rendez_vous_lock.acquire(timeout=self.timeout)
-        except Timeout:
-            raise ValueError(f"Couldn't acquire lock on {lock_file_name} from process {self.process_id}.") from None
-        else:
-            rendez_vous_lock.release()
+        pass
 
     def _finalize(self):
         """Close all the writing process and load/gather the data
         from all the nodes if main node or all_process is True.
         """
-        if self.writer is not None:
-            self.writer.finalize()
-        self.writer = None
-        # release the locks of the processes > 0 so that process 0 can lock them to read + delete the data
-        if self.filelock is not None and self.process_id > 0:
-            self.filelock.release()
-
-        if self.keep_in_memory:
-            # Read the predictions and references
-            reader = ArrowReader(path=self.data_dir, info=DatasetInfo(features=self.selected_feature_format))
-            self.data = Dataset.from_buffer(self.buf_writer.getvalue())
-
-        elif self.process_id == 0:
-            # Let's acquire a lock on each node files to be sure they are finished writing
-            file_paths, filelocks = self._get_all_cache_files()
-
-            # Read the predictions and references
-            try:
-                reader = ArrowReader(path="", info=DatasetInfo(features=self.selected_feature_format))
-                self.data = Dataset(**reader.read_files([{"filename": f} for f in file_paths]))
-            except FileNotFoundError:
-                raise ValueError(
-                    "Error in finalize: another evaluation module instance is already using the local cache file. "
-                    "Please specify an experiment_id to avoid collision between distributed evaluation module instances."
-                ) from None
-
-            # Store file paths and locks and we will release/delete them after the computation.
-            self.file_paths = file_paths
-            self.filelocks = filelocks
+        pass
 
     def compute(self, *, predictions=None, references=None, **kwargs) -> Optional[dict]:
         """Compute the evaluation module.
@@ -438,52 +305,7 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         >>> accuracy.compute(predictions=[0, 1, 1, 0], references=[0, 1, 0, 1])
         ```
         """
-        all_kwargs = {"predictions": predictions, "references": references, **kwargs}
-        if predictions is None and references is None:
-            missing_kwargs = {k: None for k in self._feature_names() if k not in all_kwargs}
-            all_kwargs.update(missing_kwargs)
-        else:
-            missing_inputs = [k for k in self._feature_names() if k not in all_kwargs]
-            if missing_inputs:
-                raise ValueError(
-                    f"Evaluation module inputs are missing: {missing_inputs}. All required inputs are {list(self._feature_names())}"
-                )
-        inputs = {input_name: all_kwargs[input_name] for input_name in self._feature_names()}
-        compute_kwargs = {k: kwargs[k] for k in kwargs if k not in self._feature_names()}
-
-        if any(v is not None for v in inputs.values()):
-            self.add_batch(**inputs)
-        self._finalize()
-
-        self.cache_file_name = None
-        self.filelock = None
-        self.selected_feature_format = None
-
-        if self.process_id == 0:
-            self.data.set_format(type=self.info.format)
-
-            inputs = {input_name: self.data[input_name][:] for input_name in self._feature_names()}
-            with temp_seed(self.seed):
-                output = self._compute(**inputs, **compute_kwargs)
-
-            if self.buf_writer is not None:
-                self.buf_writer = None
-                del self.data
-                self.data = None
-            else:
-                # Release locks and delete all the cache files. Process 0 is released last.
-                for filelock, file_path in reversed(list(zip(self.filelocks, self.file_paths))):
-                    logger.info(f"Removing {file_path}")
-                    del self.data
-                    self.data = None
-                    del self.writer
-                    self.writer = None
-                    os.remove(file_path)
-                    filelock.release()
-
-            return output
-        else:
-            return None
+        pass
 
     def add_batch(self, *, predictions=None, references=None, **kwargs):
         """Add a batch of predictions and references for the evaluation module's stack.
@@ -503,47 +325,7 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         ...     accuracy.add_batch(references=refs, predictions=preds)
         ```
         """
-        bad_inputs = [input_name for input_name in kwargs if input_name not in self._feature_names()]
-        if bad_inputs:
-            raise ValueError(
-                f"Bad inputs for evaluation module: {bad_inputs}. All required inputs are {list(self._feature_names())}"
-            )
-        batch = {"predictions": predictions, "references": references, **kwargs}
-        batch = {input_name: batch[input_name] for input_name in self._feature_names()}
-        if self.writer is None:
-            self.selected_feature_format = self._infer_feature_from_batch(batch)
-            self._init_writer()
-        try:
-            for key, column in batch.items():
-                if len(column) > 0:
-                    self._enforce_nested_string_type(self.selected_feature_format[key], column[0])
-            batch = self.selected_feature_format.encode_batch(batch)
-            self.writer.write_batch(batch)
-        except (pa.ArrowInvalid, TypeError):
-            if any(len(batch[c]) != len(next(iter(batch.values()))) for c in batch):
-                col0 = next(iter(batch))
-                bad_col = [c for c in batch if len(batch[c]) != len(batch[col0])][0]
-                error_msg = (
-                    f"Mismatch in the number of {col0} ({len(batch[col0])}) and {bad_col} ({len(batch[bad_col])})"
-                )
-            elif set(self.selected_feature_format) != {"references", "predictions"}:
-                error_msg = (
-                    f"Module inputs don't match the expected format.\n"
-                    f"Expected format: {self.selected_feature_format },\n"
-                )
-                error_msg_inputs = ",\n".join(
-                    f"Input {input_name}: {summarize_if_long_list(batch[input_name])}"
-                    for input_name in self.selected_feature_format
-                )
-                error_msg += error_msg_inputs
-            else:
-                error_msg = (
-                    f"Predictions and/or references don't match the expected format.\n"
-                    f"Expected format: {self.selected_feature_format },\n"
-                    f"Input predictions: {summarize_if_long_list(predictions)},\n"
-                    f"Input references: {summarize_if_long_list(references)}"
-                )
-            raise ValueError(error_msg) from None
+        pass
 
     def add(self, *, prediction=None, reference=None, **kwargs):
         """Add one prediction and reference for the evaluation module's stack.
@@ -562,106 +344,19 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         >>> accuracy.add(references=[0,1], predictions=[1,0])
         ```
         """
-        bad_inputs = [input_name for input_name in kwargs if input_name not in self._feature_names()]
-        if bad_inputs:
-            raise ValueError(
-                f"Bad inputs for evaluation module: {bad_inputs}. All required inputs are {list(self._feature_names())}"
-            )
-        example = {"predictions": prediction, "references": reference, **kwargs}
-        example = {input_name: example[input_name] for input_name in self._feature_names()}
-        if self.writer is None:
-            self.selected_feature_format = self._infer_feature_from_example(example)
-            self._init_writer()
-        try:
-            self._enforce_nested_string_type(self.selected_feature_format, example)
-            example = self.selected_feature_format.encode_example(example)
-            self.writer.write(example)
-        except (pa.ArrowInvalid, TypeError):
-            error_msg = (
-                f"Evaluation module inputs don't match the expected format.\n"
-                f"Expected format: {self.selected_feature_format},\n"
-            )
-            error_msg_inputs = ",\n".join(
-                f"Input {input_name}: {summarize_if_long_list(example[input_name])}"
-                for input_name in self.selected_feature_format
-            )
-            error_msg += error_msg_inputs
-            raise ValueError(error_msg) from None
+        pass
 
     def _infer_feature_from_batch(self, batch):
-        if isinstance(self.features, Features):
-            return self.features
-        else:
-            example = dict([(k, v[0]) for k, v in batch.items()])
-            return self._infer_feature_from_example(example)
+        pass
 
     def _infer_feature_from_example(self, example):
-        if isinstance(self.features, Features):
-            return self.features
-        else:
-            for features in self.features:
-                try:
-                    self._enforce_nested_string_type(features, example)
-                    features.encode_example(example)
-                    return features
-                except (ValueError, TypeError):
-                    continue
-        feature_strings = "\n".join([f"Feature option {i}: {feature}" for i, feature in enumerate(self.features)])
-        error_msg = (
-            f"Predictions and/or references don't match the expected format.\n"
-            f"Expected format:\n{feature_strings},\n"
-            f"Input predictions: {summarize_if_long_list(example['predictions'])},\n"
-            f"Input references: {summarize_if_long_list(example['references'])}"
-        )
-        raise ValueError(error_msg) from None
+        pass
 
     def _feature_names(self):
-        if isinstance(self.features, list):
-            feature_names = list(self.features[0].keys())
-        else:
-            feature_names = list(self.features.keys())
-        return feature_names
+        pass
 
     def _init_writer(self, timeout=1):
-        if self.num_process > 1:
-            if self.process_id == 0:
-                file_path = os.path.join(self.data_dir, f"{self.experiment_id}-{self.num_process}-rdv.lock")
-                self.rendez_vous_lock = FileLock(file_path)
-                try:
-                    self.rendez_vous_lock.acquire(timeout=timeout)
-                except TimeoutError:
-                    raise ValueError(
-                        f"Error in _init_writer: another evalution module instance is already using the local cache file at {file_path}. "
-                        f"Please specify an experiment_id (currently: {self.experiment_id}) to avoid collision "
-                        f"between distributed evaluation module instances."
-                    ) from None
-
-        if self.keep_in_memory:
-            self.buf_writer = pa.BufferOutputStream()
-            self.writer = ArrowWriter(
-                features=self.selected_feature_format, stream=self.buf_writer, writer_batch_size=self.writer_batch_size
-            )
-        else:
-            self.buf_writer = None
-
-            # Get cache file name and lock it
-            if self.cache_file_name is None or self.filelock is None:
-                cache_file_name, filelock = self._create_cache_file()  # get ready
-                self.cache_file_name = cache_file_name
-                self.filelock = filelock
-
-            self.writer = ArrowWriter(
-                features=self.selected_feature_format,
-                path=self.cache_file_name,
-                writer_batch_size=self.writer_batch_size,
-            )
-        # Setup rendez-vous here if
-        if self.num_process > 1:
-            if self.process_id == 0:
-                self._check_all_processes_locks()  # wait for everyone to be ready
-                self.rendez_vous_lock.release()  # let everyone go
-            else:
-                self._check_rendez_vous()  # wait for master to be ready and to let everyone go
+        pass
 
     def _info(self) -> EvaluationModuleInfo:
         """Construct the EvaluationModuleInfo object. See `EvaluationModuleInfo` for details.
@@ -672,7 +367,7 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         Returns:
             info: (EvaluationModuleInfo) The EvaluationModule information
         """
-        raise NotImplementedError
+        pass
 
     def download_and_prepare(
         self,
@@ -693,17 +388,7 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         >>> import evaluate
         ```
         """
-        if dl_manager is None:
-            if download_config is None:
-                download_config = DownloadConfig()
-                download_config.cache_dir = os.path.join(self.data_dir, "downloads")
-                download_config.force_download = False
-
-            dl_manager = DownloadManager(
-                dataset_name=self.name, download_config=download_config, data_dir=self.data_dir
-            )
-
-        self._download_and_prepare(dl_manager)
+        pass
 
     def _download_and_prepare(self, dl_manager):
         """Downloads and prepares resources for the evaluation module.
@@ -714,11 +399,11 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         Args:
             dl_manager (:class:`DownloadManager`): `DownloadManager` used to download and cache data.
         """
-        return None
+        pass
 
     def _compute(self, *, predictions=None, references=None, **kwargs) -> Dict[str, Any]:
         """This method defines the common API for all the evaluation module in the library"""
-        raise NotImplementedError
+        pass
 
     def __del__(self):
         if hasattr(self, "filelock") and self.filelock is not None:
@@ -735,48 +420,7 @@ class EvaluationModule(EvaluationModuleInfoMixin):
         Recursively checks if there is any Value feature of type string and throws TypeError if corresponding object is not a string.
         Since any Python object can be cast to string this avoids implicitly casting wrong input types (e.g. lists) to string without error.
         """
-        # Nested structures: we allow dict, list, tuples, sequences
-        if isinstance(schema, dict):
-            return [self._enforce_nested_string_type(sub_schema, o) for k, (sub_schema, o) in zip_dict(schema, obj)]
-
-        elif isinstance(schema, (list, tuple)):
-            sub_schema = schema[0]
-            return [self._enforce_nested_string_type(sub_schema, o) for o in obj]
-        elif isinstance(schema, Sequence):
-            # We allow to reverse list of dict => dict of list for compatiblity with tfds
-            if isinstance(schema.feature, dict):
-                if isinstance(obj, (list, tuple)):
-                    # obj is a list of dict
-                    for k, dict_tuples in zip_dict(schema.feature, *obj):
-                        for sub_obj in dict_tuples[1:]:
-                            if _check_non_null_non_empty_recursive(sub_obj, dict_tuples[0]):
-                                self._enforce_nested_string_type(dict_tuples[0], sub_obj)
-                                break
-                    return None
-                else:
-                    # obj is a single dict
-                    for k, (sub_schema, sub_objs) in zip_dict(schema.feature, obj):
-                        for sub_obj in sub_objs:
-                            if _check_non_null_non_empty_recursive(sub_obj, sub_schema):
-                                self._enforce_nested_string_type(sub_schema, sub_obj)
-                                break
-                    return None
-            # schema.feature is not a dict
-            if isinstance(obj, str):  # don't interpret a string as a list
-                raise ValueError(f"Got a string but expected a list instead: '{obj}'")
-            if obj is None:
-                return None
-            else:
-                if len(obj) > 0:
-                    for first_elmt in obj:
-                        if _check_non_null_non_empty_recursive(first_elmt, schema.feature):
-                            break
-                    if not isinstance(first_elmt, list):
-                        return self._enforce_nested_string_type(schema.feature, first_elmt)
-
-        elif isinstance(schema, Value):
-            if pa.types.is_string(schema.pa_type) and not isinstance(obj, str):
-                raise TypeError(f"Expected type str but got {type(obj)}.")
+        pass
 
 
 class Metric(EvaluationModule):
@@ -912,10 +556,7 @@ class CombinedEvaluations:
         ...     clf_metrics.add(references=ref, predictions=pred)
         ```
         """
-        for evaluation_module in self.evaluation_modules:
-            batch = {"predictions": prediction, "references": reference, **kwargs}
-            batch = {input_name: batch[input_name] for input_name in evaluation_module._feature_names()}
-            evaluation_module.add(**batch)
+        pass
 
     def add_batch(self, predictions=None, references=None, **kwargs):
         """Add a batch of predictions and references for each evaluation module's stack.
@@ -936,10 +577,7 @@ class CombinedEvaluations:
         ...     clf_metrics.add(references=refs, predictions=preds)
         ```
         """
-        for evaluation_module in self.evaluation_modules:
-            batch = {"predictions": predictions, "references": references, **kwargs}
-            batch = {input_name: batch[input_name] for input_name in evaluation_module._feature_names()}
-            evaluation_module.add_batch(**batch)
+        pass
 
     def compute(self, predictions=None, references=None, **kwargs):
         """Compute each evaluation module.
@@ -972,37 +610,10 @@ class CombinedEvaluations:
         {'accuracy': 0.5, 'f1': 0.6666666666666666}
         ```
         """
-        results = []
-
-        for evaluation_module in self.evaluation_modules:
-            batch = {"predictions": predictions, "references": references, **kwargs}
-            results.append(evaluation_module.compute(**batch))
-
-        return self._merge_results(results)
+        pass
 
     def _merge_results(self, results):
-        merged_results = {}
-        results_keys = list(itertools.chain.from_iterable([r.keys() for r in results]))
-        duplicate_keys = {item for item, count in collections.Counter(results_keys).items() if count > 1}
-
-        duplicate_names = [
-            item for item, count in collections.Counter(self.evaluation_module_names).items() if count > 1
-        ]
-        duplicate_counter = {name: 0 for name in duplicate_names}
-
-        for module_name, result in zip(self.evaluation_module_names, results):
-            for k, v in result.items():
-                if k not in duplicate_keys and not self.force_prefix:
-                    merged_results[f"{k}"] = v
-                elif module_name in duplicate_counter:
-                    merged_results[f"{module_name}_{duplicate_counter[module_name]}_{k}"] = v
-                else:
-                    merged_results[f"{module_name}_{k}"] = v
-
-            if module_name in duplicate_counter:
-                duplicate_counter[module_name] += 1
-
-        return merged_results
+        pass
 
 
 def combine(evaluations, force_prefix=False):
@@ -1030,5 +641,4 @@ def combine(evaluations, force_prefix=False):
     >>> clf_metrics = combine(["accuracy", "f1"])
     ```
     """
-
-    return CombinedEvaluations(evaluations, force_prefix=force_prefix)
+    pass

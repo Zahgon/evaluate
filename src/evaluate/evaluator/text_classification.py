@@ -63,28 +63,10 @@ class TextClassificationEvaluator(Evaluator):
         super().__init__(task, default_metric_name=default_metric_name)
 
     def prepare_data(self, data: Union[str, Dataset], input_column: str, second_input_column: str, label_column: str):
-        if data is None:
-            raise ValueError(
-                "Please specify a valid `data` object - either a `str` with a name or a `Dataset` object."
-            )
-
-        self.check_required_columns(data, {"input_column": input_column, "label_column": label_column})
-
-        if second_input_column is not None:
-            self.check_required_columns(data, {"second_input_column": second_input_column})
-
-        data = load_dataset(data) if isinstance(data, str) else data
-
-        return {"references": data[label_column]}, DatasetColumnPair(
-            data, input_column, second_input_column, "text", "text_pair"
-        )
+        pass
 
     def predictions_processor(self, predictions, label_mapping):
-        predictions = [
-            label_mapping[element["label"]] if label_mapping is not None else element["label"]
-            for element in predictions
-        ]
-        return {"predictions": predictions}
+        pass
 
     @add_start_docstrings(EVALUTOR_COMPUTE_START_DOCSTRING)
     @add_end_docstrings(EVALUATOR_COMPUTE_RETURN_DOCSTRING, TASK_DOCUMENTATION)
@@ -121,40 +103,4 @@ class TextClassificationEvaluator(Evaluator):
             We want to map class labels defined by the model in the pipeline to values consistent with those
             defined in the `label_column` of the `data` dataset.
         """
-
-        result = {}
-
-        self.check_for_mismatch_in_device_setup(device, model_or_pipeline)
-
-        # Prepare inputs
-        data = self.load_data(data=data, subset=subset, split=split)
-        metric_inputs, pipe_inputs = self.prepare_data(
-            data=data, input_column=input_column, second_input_column=second_input_column, label_column=label_column
-        )
-        pipe = self.prepare_pipeline(
-            model_or_pipeline=model_or_pipeline,
-            tokenizer=tokenizer,
-            feature_extractor=feature_extractor,
-            device=device,
-        )
-        metric = self.prepare_metric(metric)
-
-        # Compute predictions
-        predictions, perf_results = self.call_pipeline(pipe, pipe_inputs)
-        predictions = self.predictions_processor(predictions, label_mapping)
-        metric_inputs.update(predictions)
-
-        # Compute metrics from references and predictions
-        metric_results = self.compute_metric(
-            metric=metric,
-            metric_inputs=metric_inputs,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            random_state=random_state,
-        )
-
-        result.update(metric_results)
-        result.update(perf_results)
-
-        return result
+        pass

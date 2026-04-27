@@ -115,24 +115,15 @@ class ComplexRadar:
 
     def _scale_data(self, data, ranges):
         """Scales data[1:] to ranges[0]"""
-        for d, (y1, y2) in zip(data[1:], ranges[1:]):
-            assert (y1 <= d <= y2) or (y2 <= d <= y1)
-        x1, x2 = ranges[0]
-        d = data[0]
-        sdata = [d]
-        for d, (y1, y2) in zip(data[1:], ranges[1:]):
-            sdata.append((d - y1) / (y2 - y1) * (x2 - x1) + x1)
-        return sdata
+        pass
 
     def plot(self, data, *args, **kwargs):
         """Plots a line"""
-        sdata = self._scale_data(data, self.ranges)
-        self.ax1.plot(self.angle, np.r_[sdata, sdata[0]], *args, **kwargs)
-        self.plot_counter = self.plot_counter + 1
+        pass
 
     def use_legend(self, *args, **kwargs):
         """Shows a legend"""
-        self.ax1.legend(*args, **kwargs)
+        pass
 
 
 def radar_plot(data, model_names, invert_range=[], config=None, fig=None):
@@ -178,53 +169,4 @@ def radar_plot(data, model_names, invert_range=[], config=None, fig=None):
     Returns:
         `matplotlib.figure.Figure`
     """
-    data = pd.DataFrame(data)
-    data.index = model_names
-    variables = data.keys()
-    if all(x in variables for x in invert_range) is False:
-        raise ValueError("All of the metrics in `invert_range` should be in the data provided.")
-    min_max_per_variable = data.describe().T[["min", "max"]]
-    min_max_per_variable["min"] = min_max_per_variable["min"] - 0.1 * (
-        min_max_per_variable["max"] - min_max_per_variable["min"]
-    )
-    min_max_per_variable["max"] = min_max_per_variable["max"] + 0.1 * (
-        min_max_per_variable["max"] - min_max_per_variable["min"]
-    )
-
-    ranges = list(min_max_per_variable.itertuples(index=False, name=None))
-    ranges = [
-        (max_value, min_value) if var in invert_range else (min_value, max_value)
-        for var, (min_value, max_value) in zip(variables, ranges)
-    ]
-    format_cfg = {
-        "axes_args": {},
-        "rad_ln_args": {"visible": True},
-        "outer_ring": {"visible": True},
-        "angle_ln_args": {"visible": True},
-        "rgrid_tick_lbls_args": {"fontsize": 12},
-        "theta_tick_lbls": {"fontsize": 12},
-        "theta_tick_lbls_pad": 3,
-        "theta_tick_lbls_brk_lng_wrds": True,
-        "theta_tick_lbls_txt_wrap": 15,
-        "incl_endpoint": False,
-        "marker": "o",
-        "markersize": 3,
-        "legend_loc": "upper right",
-        "bbox_to_anchor": (2, 1),
-    }
-    if config is not None:
-        format_cfg.update(config)
-    if fig is None:
-        fig = plt.figure()
-    radar = ComplexRadar(
-        fig,
-        variables,
-        ranges,
-        n_ring_levels=3,
-        show_scales=True,
-        format_cfg=format_cfg,
-    )
-    for g in zip(data.index):
-        radar.plot(data.loc[g].values, label=g, marker=format_cfg["marker"], markersize=format_cfg["markersize"])
-        radar.use_legend(**{"loc": format_cfg["legend_loc"], "bbox_to_anchor": format_cfg["bbox_to_anchor"]})
-    return fig
+    pass

@@ -3,7 +3,10 @@ import os
 import platform
 from pathlib import Path
 
-from packaging import version
+try:
+    from packaging import version
+except ImportError:
+    version = None
 
 from .utils.logging import get_logger
 
@@ -27,89 +30,79 @@ HF_LIST_ENDPOINT = HF_ENDPOINT + "/api/spaces?filter={type}"
 HUB_EVALUATE_URL = HF_ENDPOINT + "/spaces/{path}/resolve/{revision}/{name}"
 HUB_DEFAULT_VERSION = "main"
 
-PY_VERSION = version.parse(platform.python_version())
-
-if PY_VERSION < version.parse("3.8"):
-    import importlib_metadata
-else:
-    import importlib.metadata as importlib_metadata
+PY_VERSION = None
+PANDAS_VERSION = None
+PYARROW_VERSION = None
+TORCH_VERSION = "N/A"
+TORCH_AVAILABLE = False
+TF_VERSION = "N/A"
+TF_AVAILABLE = False
+JAX_VERSION = "N/A"
+JAX_AVAILABLE = False
 
 # General environment variables accepted values for booleans
 ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 ENV_VARS_TRUE_AND_AUTO_VALUES = ENV_VARS_TRUE_VALUES.union({"AUTO"})
 
+try:
+    import importlib.metadata as importlib_metadata
 
-# Imports
-PANDAS_VERSION = version.parse(importlib_metadata.version("pandas"))
-PYARROW_VERSION = version.parse(importlib_metadata.version("pyarrow"))
+    if version is not None:
+        PY_VERSION = version.parse(platform.python_version())
+        PANDAS_VERSION = version.parse(importlib_metadata.version("pandas"))
+        PYARROW_VERSION = version.parse(importlib_metadata.version("pyarrow"))
 
-USE_TF = os.environ.get("USE_TF", "AUTO").upper()
-USE_TORCH = os.environ.get("USE_TORCH", "AUTO").upper()
-USE_JAX = os.environ.get("USE_JAX", "AUTO").upper()
+    USE_TF = os.environ.get("USE_TF", "AUTO").upper()
+    USE_TORCH = os.environ.get("USE_TORCH", "AUTO").upper()
+    USE_JAX = os.environ.get("USE_JAX", "AUTO").upper()
 
-TORCH_VERSION = "N/A"
-TORCH_AVAILABLE = False
-
-if USE_TORCH in ENV_VARS_TRUE_AND_AUTO_VALUES and USE_TF not in ENV_VARS_TRUE_VALUES:
-    TORCH_AVAILABLE = importlib.util.find_spec("torch") is not None
-    if TORCH_AVAILABLE:
-        try:
-            TORCH_VERSION = version.parse(importlib_metadata.version("torch"))
-            logger.info(f"PyTorch version {TORCH_VERSION} available.")
-        except importlib_metadata.PackageNotFoundError:
-            pass
-else:
-    logger.info("Disabling PyTorch because USE_TF is set")
-
-TF_VERSION = "N/A"
-TF_AVAILABLE = False
-
-if USE_TF in ENV_VARS_TRUE_AND_AUTO_VALUES and USE_TORCH not in ENV_VARS_TRUE_VALUES:
-    TF_AVAILABLE = importlib.util.find_spec("tensorflow") is not None
-    if TF_AVAILABLE:
-        # For the metadata, we have to look for both tensorflow and tensorflow-cpu
-        for package in [
-            "tensorflow",
-            "tensorflow-cpu",
-            "tensorflow-gpu",
-            "tf-nightly",
-            "tf-nightly-cpu",
-            "tf-nightly-gpu",
-            "intel-tensorflow",
-            "tensorflow-rocm",
-            "tensorflow-macos",
-        ]:
+    if USE_TORCH in ENV_VARS_TRUE_AND_AUTO_VALUES and USE_TF not in ENV_VARS_TRUE_VALUES:
+        TORCH_AVAILABLE = importlib.util.find_spec("torch") is not None
+        if TORCH_AVAILABLE and version is not None:
             try:
-                TF_VERSION = version.parse(importlib_metadata.version(package))
+                TORCH_VERSION = version.parse(importlib_metadata.version("torch"))
+                logger.info(f"PyTorch version {TORCH_VERSION} available.")
             except importlib_metadata.PackageNotFoundError:
-                continue
+                pass
+    else:
+        logger.info("Disabling PyTorch because USE_TF is set")
+
+    if USE_TF in ENV_VARS_TRUE_AND_AUTO_VALUES and USE_TORCH not in ENV_VARS_TRUE_VALUES:
+        TF_AVAILABLE = importlib.util.find_spec("tensorflow") is not None
+        if TF_AVAILABLE and version is not None:
+            for package in [
+                "tensorflow", "tensorflow-cpu", "tensorflow-gpu",
+                "tf-nightly", "tf-nightly-cpu", "tf-nightly-gpu",
+                "intel-tensorflow", "tensorflow-rocm", "tensorflow-macos",
+            ]:
+                try:
+                    TF_VERSION = version.parse(importlib_metadata.version(package))
+                except importlib_metadata.PackageNotFoundError:
+                    continue
+                else:
+                    break
             else:
-                break
-        else:
-            TF_AVAILABLE = False
-    if TF_AVAILABLE:
-        if TF_VERSION.major < 2:
+                TF_AVAILABLE = False
+        if TF_AVAILABLE and hasattr(TF_VERSION, 'major') and TF_VERSION.major < 2:
             logger.info(f"TensorFlow found but with version {TF_VERSION}. `datasets` requires version 2 minimum.")
             TF_AVAILABLE = False
-        else:
+        elif TF_AVAILABLE:
             logger.info(f"TensorFlow version {TF_VERSION} available.")
-else:
-    logger.info("Disabling Tensorflow because USE_TORCH is set")
+    else:
+        logger.info("Disabling Tensorflow because USE_TORCH is set")
 
-
-JAX_VERSION = "N/A"
-JAX_AVAILABLE = False
-
-if USE_JAX in ENV_VARS_TRUE_AND_AUTO_VALUES:
-    JAX_AVAILABLE = importlib.util.find_spec("jax") is not None
-    if JAX_AVAILABLE:
-        try:
-            JAX_VERSION = version.parse(importlib_metadata.version("jax"))
-            logger.info(f"JAX version {JAX_VERSION} available.")
-        except importlib_metadata.PackageNotFoundError:
-            pass
-else:
-    logger.info("Disabling JAX because USE_JAX is set to False")
+    if USE_JAX in ENV_VARS_TRUE_AND_AUTO_VALUES:
+        JAX_AVAILABLE = importlib.util.find_spec("jax") is not None
+        if JAX_AVAILABLE and version is not None:
+            try:
+                JAX_VERSION = version.parse(importlib_metadata.version("jax"))
+                logger.info(f"JAX version {JAX_VERSION} available.")
+            except importlib_metadata.PackageNotFoundError:
+                pass
+    else:
+        logger.info("Disabling JAX because USE_JAX is set to False")
+except Exception:
+    pass
 
 
 # Cache location

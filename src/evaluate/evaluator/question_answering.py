@@ -94,52 +94,17 @@ class QuestionAnsweringEvaluator(Evaluator):
         self, data: Dataset, question_column: str, context_column: str, id_column: str, label_column: str
     ):
         """Prepare data."""
-        if data is None:
-            raise ValueError(
-                "Please specify a valid `data` object - either a `str` with a name or a `Dataset` object."
-            )
-        self.check_required_columns(
-            data,
-            {
-                "question_column": question_column,
-                "context_column": context_column,
-                "id_column": id_column,
-                "label_column": label_column,
-            },
-        )
-
-        metric_inputs = dict()
-        metric_inputs["references"] = [
-            {"id": element[id_column], "answers": element[label_column]} for element in data
-        ]
-
-        return metric_inputs, {
-            "question": DatasetColumn(data, question_column),
-            "context": DatasetColumn(data, context_column),
-        }
+        pass
 
     def is_squad_v2_format(self, data: Dataset, label_column: str = "answers"):
         """
         Check if the provided dataset follows the squad v2 data schema, namely possible samples where the answer is not in the context.
         In this case, the answer text list should be `[]`.
         """
-        original_num_rows = data.num_rows
-        nonempty_num_rows = data.filter(
-            lambda x: len(x[label_column]["text"]) > 0, load_from_cache_file=False
-        ).num_rows
-        if original_num_rows > nonempty_num_rows:
-            return True
-        else:
-            return False
+        pass
 
     def predictions_processor(self, predictions: List, squad_v2_format: bool, ids: List):
-        result = []
-        for i in range(len(predictions)):
-            pred = {"prediction_text": predictions[i]["answer"], "id": ids[i]}
-            if squad_v2_format:
-                pred["no_answer_probability"] = predictions[i]["score"]
-            result.append(pred)
-        return {"predictions": result}
+        pass
 
     @add_start_docstrings(EVALUTOR_COMPUTE_START_DOCSTRING)
     @add_end_docstrings(EVALUATOR_COMPUTE_RETURN_DOCSTRING, TASK_DOCUMENTATION)
@@ -180,57 +145,4 @@ class QuestionAnsweringEvaluator(Evaluator):
             `{"text": [], "answer_start": []}` in the answer column. If all questions have at least one answer, this parameter
             should be set to `False`. If this parameter is not provided, the format will be automatically inferred.
         """
-        result = {}
-        self.check_for_mismatch_in_device_setup(device, model_or_pipeline)
-
-        data = self.load_data(data=data, subset=subset, split=split)
-        metric_inputs, pipe_inputs = self.prepare_data(
-            data=data,
-            question_column=question_column,
-            context_column=context_column,
-            id_column=id_column,
-            label_column=label_column,
-        )
-
-        if squad_v2_format is None:
-            squad_v2_format = self.is_squad_v2_format(data=data, label_column=label_column)
-            logger.warning(
-                f"`squad_v2_format` parameter not provided to QuestionAnsweringEvaluator.compute(). Automatically inferred `squad_v2_format` as {squad_v2_format}."
-            )
-        pipe = self.prepare_pipeline(model_or_pipeline=model_or_pipeline, tokenizer=tokenizer, device=device)
-
-        metric = self.prepare_metric(metric)
-
-        if squad_v2_format and metric.name == "squad":
-            logger.warning(
-                "The dataset has SQuAD v2 format but you are using the SQuAD metric. Consider passing the 'squad_v2' metric."
-            )
-        if not squad_v2_format and metric.name == "squad_v2":
-            logger.warning(
-                "The dataset has SQuAD v1 format but you are using the SQuAD v2 metric. Consider passing the 'squad' metric."
-            )
-
-        if squad_v2_format:
-            self.PIPELINE_KWARGS["handle_impossible_answer"] = True
-        else:
-            self.PIPELINE_KWARGS["handle_impossible_answer"] = False
-
-        # Compute predictions
-        predictions, perf_results = self.call_pipeline(pipe, **pipe_inputs)
-        predictions = self.predictions_processor(predictions, squad_v2_format=squad_v2_format, ids=data[id_column])
-        metric_inputs.update(predictions)
-
-        # Compute metrics from references and predictions
-        metric_results = self.compute_metric(
-            metric=metric,
-            metric_inputs=metric_inputs,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            random_state=random_state,
-        )
-
-        result.update(metric_results)
-        result.update(perf_results)
-
-        return result
+        pass

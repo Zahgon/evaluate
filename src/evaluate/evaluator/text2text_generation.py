@@ -100,7 +100,7 @@ class Text2TextGenerationEvaluator(Evaluator):
         super().__init__(task, default_metric_name=default_metric_name)
 
     def predictions_processor(self, predictions, label_mapping):
-        return {"predictions": [pred[f"{self.PREDICTION_PREFIX}_text"] for pred in predictions]}
+        pass
 
     @add_start_docstrings(
         EVALUTOR_COMPUTE_START_DOCSTRING,
@@ -127,26 +127,7 @@ class Text2TextGenerationEvaluator(Evaluator):
         label_column: str = "label",
         generation_kwargs: dict = None,
     ) -> Tuple[Dict[str, float], Any]:
-        if generation_kwargs is not None:
-            self.PIPELINE_KWARGS.update(generation_kwargs)
-
-        result = super().compute(
-            model_or_pipeline=model_or_pipeline,
-            data=data,
-            subset=subset,
-            split=split,
-            metric=metric,
-            tokenizer=tokenizer,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            device=device,
-            random_state=random_state,
-            input_column=input_column,
-            label_column=label_column,
-        )
-
-        return result
+        pass
 
 
 class SummarizationEvaluator(Text2TextGenerationEvaluator):
@@ -188,24 +169,7 @@ class SummarizationEvaluator(Text2TextGenerationEvaluator):
         label_column: str = "label",
         generation_kwargs: dict = None,
     ) -> Tuple[Dict[str, float], Any]:
-        result = super().compute(
-            model_or_pipeline=model_or_pipeline,
-            data=data,
-            subset=subset,
-            split=split,
-            metric=metric,
-            tokenizer=tokenizer,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            device=device,
-            random_state=random_state,
-            input_column=input_column,
-            label_column=label_column,
-            generation_kwargs=generation_kwargs,
-        )
-
-        return result
+        pass
 
 
 class TranslationEvaluator(Text2TextGenerationEvaluator):
@@ -247,21 +211,4 @@ class TranslationEvaluator(Text2TextGenerationEvaluator):
         label_column: str = "label",
         generation_kwargs: dict = None,
     ) -> Tuple[Dict[str, float], Any]:
-        result = super().compute(
-            model_or_pipeline=model_or_pipeline,
-            data=data,
-            subset=subset,
-            split=split,
-            metric=metric,
-            tokenizer=tokenizer,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            device=device,
-            random_state=random_state,
-            input_column=input_column,
-            label_column=label_column,
-            generation_kwargs=generation_kwargs,
-        )
-
-        return result
+        pass

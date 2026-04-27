@@ -111,29 +111,7 @@ class TokenClassificationEvaluator(Evaluator):
         Returns:
             `dict`: a dictionary holding the predictions
         """
-        preds = []
-
-        # iterate over the data rows
-        for i, prediction in enumerate(predictions):
-            pred_processed = []
-
-            # get a list of tuples giving the indexes of the start and end character of each word
-            words_offsets = self.words_to_offsets(words[i], join_by)
-
-            token_index = 0
-            for word_offset in words_offsets:
-                # for each word, we may keep only the predicted label for the first token, discard the others
-                while prediction[token_index]["start"] < word_offset[0]:
-                    token_index += 1
-
-                if prediction[token_index]["start"] > word_offset[0]:  # bad indexing
-                    pred_processed.append("O")
-                elif prediction[token_index]["start"] == word_offset[0]:
-                    pred_processed.append(prediction[token_index]["entity"])
-
-            preds.append(pred_processed)
-
-        return {"predictions": preds}
+        pass
 
     def words_to_offsets(self, words: List[str], join_by: str):
         """
@@ -148,47 +126,10 @@ class TokenClassificationEvaluator(Evaluator):
         Returns:
             `List[Tuple[int, int]]`: List of the characters (start index, end index) for each of the words.
         """
-        offsets = []
-
-        start = 0
-        for word in words:
-            end = start + len(word) - 1
-            offsets.append((start, end))
-            start = end + len(join_by) + 1
-
-        return offsets
+        pass
 
     def prepare_data(self, data: Union[str, Dataset], input_column: str, label_column: str, join_by: str):
-        super().prepare_data(data, input_column, label_column)
-
-        if not isinstance(data.features[input_column], Sequence) or not isinstance(
-            data.features[label_column], Sequence
-        ):
-            raise ValueError(
-                "TokenClassificationEvaluator expects the input and label columns to be provided as lists."
-            )
-
-        # If the labels are of type ClassLabel, they are already integers and we have the map stored somewhere.
-        # Otherwise, we have to get the list of labels manually.
-        labels_are_int = isinstance(data.features[label_column].feature, ClassLabel)
-        if labels_are_int:
-            label_list = data.features[label_column].feature.names  # list of string labels
-            id_to_label = {i: label for i, label in enumerate(label_list)}
-            references = [[id_to_label[label_id] for label_id in label_ids] for label_ids in data[label_column]]
-        elif data.features[label_column].feature.dtype.startswith("int"):
-            raise NotImplementedError(
-                "References provided as integers, but the reference column is not a Sequence of ClassLabels."
-            )
-        else:
-            # In the event the labels are not a `Sequence[ClassLabel]`, we have already labels as strings
-            # An example is labels as ["PER", "PER", "O", "LOC", "O", "LOC", "O"], e.g. in polyglot_ner dataset
-            references = data[label_column]
-
-        metric_inputs = {"references": references}
-        data = data.map(lambda x: {input_column: join_by.join(x[input_column])})
-        pipeline_inputs = DatasetColumn(data, input_column)
-
-        return metric_inputs, pipeline_inputs
+        pass
 
     def prepare_pipeline(
         self,
@@ -197,17 +138,7 @@ class TokenClassificationEvaluator(Evaluator):
         feature_extractor: Union["PreTrainedTokenizerBase", "FeatureExtractionMixin"] = None,  # noqa: F821
         device: int = None,
     ):
-        pipe = super().prepare_pipeline(model_or_pipeline, tokenizer, feature_extractor, device)
-
-        # check the pipeline outputs start characters in its predictions
-        dummy_output = pipe(["2003 New York Gregory"], **self.PIPELINE_KWARGS)
-        if dummy_output[0][0]["start"] is None:
-            raise ValueError(
-                "TokenClassificationEvaluator supports only pipelines giving 'start' index as a pipeline output (got None). "
-                "Transformers pipelines with a slow tokenizer will raise this error."
-            )
-
-        return pipe
+        pass
 
     @add_start_docstrings(EVALUTOR_COMPUTE_START_DOCSTRING)
     @add_end_docstrings(EVALUATOR_COMPUTE_RETURN_DOCSTRING, TASK_DOCUMENTATION)
@@ -239,34 +170,4 @@ class TokenClassificationEvaluator(Evaluator):
             This evaluator supports dataset whose input column is a list of words. This parameter specifies how to join
             words to generate a string input. This is especially useful for languages that do not separate words by a space.
         """
-        result = {}
-
-        self.check_for_mismatch_in_device_setup(device, model_or_pipeline)
-
-        # Prepare inputs
-        data = self.load_data(data=data, subset=subset, split=split)
-        metric_inputs, pipe_inputs = self.prepare_data(
-            data=data, input_column=input_column, label_column=label_column, join_by=join_by
-        )
-        pipe = self.prepare_pipeline(model_or_pipeline=model_or_pipeline, tokenizer=tokenizer, device=device)
-        metric = self.prepare_metric(metric)
-
-        # Compute predictions
-        predictions, perf_results = self.call_pipeline(pipe, pipe_inputs)
-        predictions = self.predictions_processor(predictions, data[input_column], join_by)
-        metric_inputs.update(predictions)
-
-        # Compute metrics from references and predictions
-        metric_results = self.compute_metric(
-            metric=metric,
-            metric_inputs=metric_inputs,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            random_state=random_state,
-        )
-
-        result.update(metric_results)
-        result.update(perf_results)
-
-        return result
+        pass

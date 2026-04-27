@@ -31,52 +31,29 @@ _split_re = r"^\w+(\.\w+)*$"
 
 def camelcase_to_snakecase(name):
     """Convert camel-case string to snake-case."""
-    name = _uppercase_uppercase_re.sub(r"\1_\2", name)
-    name = _lowercase_uppercase_re.sub(r"\1_\2", name)
-    return name.lower()
+    pass
 
 
 def snakecase_to_camelcase(name):
     """Convert snake-case string to camel-case string."""
-    name = _single_underscore_re.split(name)
-    name = [_multiple_underscores_re.split(n) for n in name]
-    return "".join(n.capitalize() for n in itertools.chain.from_iterable(name) if n != "")
+    pass
 
 
 def filename_prefix_for_name(name):
-    if os.path.basename(name) != name:
-        raise ValueError(f"Should be a dataset name, not a path: {name}")
-    return camelcase_to_snakecase(name)
+    pass
 
 
 def filename_prefix_for_split(name, split):
-    if os.path.basename(name) != name:
-        raise ValueError(f"Should be a dataset name, not a path: {name}")
-    if not re.match(_split_re, split):
-        raise ValueError(f"Split name should match '{_split_re}'' but got '{split}'.")
-    return f"{filename_prefix_for_name(name)}-{split}"
+    pass
 
 
 def filepattern_for_dataset_split(dataset_name, split, data_dir, filetype_suffix=None):
-    prefix = filename_prefix_for_split(dataset_name, split)
-    if filetype_suffix:
-        prefix += f".{filetype_suffix}"
-    filepath = os.path.join(data_dir, prefix)
-    return f"{filepath}*"
+    pass
 
 
 def filename_for_dataset_split(dataset_name, split, filetype_suffix=None):
-    prefix = filename_prefix_for_split(dataset_name, split)
-    if filetype_suffix:
-        prefix += f".{filetype_suffix}"
-    return prefix
+    pass
 
 
 def filepath_for_dataset_split(dataset_name, split, data_dir, filetype_suffix=None):
-    filename = filename_for_dataset_split(
-        dataset_name=dataset_name,
-        split=split,
-        filetype_suffix=filetype_suffix,
-    )
-    filepath = os.path.join(data_dir, filename)
-    return filepath
+    pass

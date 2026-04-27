@@ -134,30 +134,7 @@ class Evaluator(ABC):
         A utility function enabling the confidence interval calculation for metrics computed
         by the evaluator based on `scipy`'s `bootstrap` method.
         """
-
-        # bootstrap only works with functions that use args and no kwargs
-        def build_args_metric(metric, key, **kwargs):
-            def args_metric(*args):
-                return metric.compute(**{k: v for k, v in zip(kwargs.keys(), args)})[key]
-
-            return args_metric
-
-        bootstrap_dict = {}
-        for key in metric_keys:
-            bs = bootstrap(
-                data=list(metric_inputs.values()),
-                statistic=build_args_metric(metric, key, **metric_inputs),
-                paired=True,
-                vectorized=False,
-                confidence_level=confidence_level,
-                n_resamples=n_resamples,
-                random_state=random_state,
-            )
-            bootstrap_dict[key] = {
-                "confidence_interval": (bs.confidence_interval.low, bs.confidence_interval.high),
-                "standard_error": bs.standard_error,
-            }
-        return bootstrap_dict
+        pass
 
     @staticmethod
     def _compute_time_perf(start_time: float, end_time: float, num_samples: int) -> Dict[str, Any]:
@@ -168,52 +145,19 @@ class Evaluator(ABC):
             - `latency_in_seconds` - pipeline inference runtime for the evaluation data in seconds per sample,
 
         """
-        latency = end_time - start_time
-        throughput = num_samples / latency
-        latency_sample = 1.0 / throughput
-
-        return {
-            "total_time_in_seconds": latency,
-            "samples_per_second": throughput,
-            "latency_in_seconds": latency_sample,
-        }
+        pass
 
     @staticmethod
     def _infer_device() -> int:
         """Helper function to check if GPU or CPU is available for inference."""
-        # try infer with torch first
-        try:
-            import torch
-
-            if torch.cuda.is_available():
-                device = 0  # first GPU
-            else:
-                device = -1  # CPU
-        except ImportError:
-            # if not available try TF
-            try:
-                import tensorflow as tf
-
-                if len(tf.config.list_physical_devices("GPU")) > 0:
-                    device = 0  # first GPU
-                else:
-                    device = -1  # CPU
-            except ImportError:
-                device = -1
-
-        if device == -1:
-            logger.info("No GPU found. The default device for pipeline inference is set to CPU.")
-        else:
-            logger.info("GPU found. The default device for pipeline inference is set to GPU (CUDA:0).")
-
-        return device
+        pass
 
     @abstractmethod
     def predictions_processor(self, *args, **kwargs):
         """
         A core method of the `Evaluator` class, which processes the pipeline outputs for compatibility with the metric.
         """
-        raise NotImplementedError()
+        pass
 
     def compute(
         self,
@@ -236,61 +180,11 @@ class Evaluator(ABC):
         label_mapping: Optional[Dict[str, Number]] = None,
     ) -> Dict[str, float]:
 
-        result = {}
-
-        self.check_for_mismatch_in_device_setup(device, model_or_pipeline)
-
-        # Prepare inputs
-        data = self.load_data(data=data, subset=subset, split=split)
-        metric_inputs, pipe_inputs = self.prepare_data(data=data, input_column=input_column, label_column=label_column)
-        pipe = self.prepare_pipeline(
-            model_or_pipeline=model_or_pipeline,
-            tokenizer=tokenizer,
-            feature_extractor=feature_extractor,
-            device=device,
-        )
-        metric = self.prepare_metric(metric)
-
-        # Compute predictions
-        predictions, perf_results = self.call_pipeline(pipe, pipe_inputs)
-        predictions = self.predictions_processor(predictions, label_mapping)
-
-        metric_inputs.update(predictions)
-
-        # Compute metrics from references and predictions
-        metric_results = self.compute_metric(
-            metric=metric,
-            metric_inputs=metric_inputs,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            random_state=random_state,
-        )
-
-        # TODO: To clarify why `wer` and `cer` return float
-        # even though metric.compute contract says that it
-        # returns Optional[dict].
-        if type(metric_results) is float:
-            metric_results = {metric.name: metric_results}
-
-        result.update(metric_results)
-        result.update(perf_results)
-
-        return result
+        pass
 
     @staticmethod
     def check_for_mismatch_in_device_setup(device, model_or_pipeline):
-        if device is not None and device != -1 and isinstance(model_or_pipeline, Pipeline):
-            if model_or_pipeline.device.type == "cpu":
-                raise ValueError(
-                    "The value of the `device` kwarg passed to `compute` suggests that this pipe should be run on an "
-                    "accelerator, but the pipe was instantiated on CPU. Pass `device` to the pipeline during "
-                    "initialization to use an accelerator, or pass `device=None` to `compute`. "
-                )
-            elif device != model_or_pipeline.device.index:
-                raise ValueError(
-                    f"This pipeline was instantiated on device {model_or_pipeline.device.index} but device={device} was passed to `compute`."
-                )
+        pass
 
     def check_required_columns(self, data: Union[str, Dataset], columns_names: Dict[str, str]):
         """
@@ -312,11 +206,7 @@ class Evaluator(ABC):
         >>> evaluator.check_required_columns(data, {"input_column": "text", "label_column": "label"})
         ```
         """
-        for input_name, column_name in columns_names.items():
-            if column_name not in data.column_names:
-                raise ValueError(
-                    f"Invalid `{input_name}` {column_name} specified. The dataset contains the following columns: {data.column_names}."
-                )
+        pass
 
     @staticmethod
     def get_dataset_split(data, subset=None, split=None):
@@ -342,10 +232,7 @@ class Evaluator(ABC):
         'test'
         ```
         """
-        if split is None:
-            split = choose_split(data, subset)
-            logger.warning(f"Dataset split not defined! Automatically evaluating with split: {split.upper()}")
-        return split
+        pass
 
     def load_data(self, data: Union[str, Dataset], subset: str = None, split: str = None):
         """
@@ -374,18 +261,7 @@ class Evaluator(ABC):
         })
         ```
         """
-        if isinstance(data, str):
-            split = self.get_dataset_split(data, subset, split)
-            data = load_dataset(data, name=subset, split=split)
-            return data
-        elif isinstance(data, Dataset):
-            if split is not None or subset is not None:
-                logger.warning("`data` is a preloaded Dataset! Ignoring `subset` and `split`.")
-            return data
-        else:
-            raise ValueError(
-                "Please specify a valid `data` object - either a `str` with a name or a `Dataset` object."
-            )
+        pass
 
     def prepare_data(self, data: Dataset, input_column: str, label_column: str, *args, **kwargs):
         """
@@ -414,10 +290,7 @@ class Evaluator(ABC):
         >>> evaluator("text-classification").prepare_data(ds, input_column="text", second_input_column=None, label_column="label")
         ```
         """
-
-        self.check_required_columns(data, {"input_column": input_column, "label_column": label_column})
-
-        return {"references": data[label_column]}, DatasetColumn(data, input_column)
+        pass
 
     def prepare_pipeline(
         self,
@@ -448,34 +321,7 @@ class Evaluator(ABC):
         >>> evaluator("text-classification").prepare_pipeline(model_or_pipeline="distilbert-base-uncased")
         ```
         """
-
-        if device is None:
-            device = self._infer_device()
-
-        if (
-            isinstance(model_or_pipeline, str)
-            or isinstance(model_or_pipeline, transformers.PreTrainedModel)
-            or isinstance(model_or_pipeline, transformers.TFPreTrainedModel)
-        ):
-            pipe = pipeline(
-                self.task,
-                model=model_or_pipeline,
-                tokenizer=tokenizer,
-                feature_extractor=feature_extractor,
-                device=device,
-            )
-        else:
-            if model_or_pipeline is None:
-                pipe = pipeline(self.task, device=device)
-            else:
-                pipe = model_or_pipeline
-            if tokenizer is not None and feature_extractor is not None:
-                logger.warning("Ignoring the value of the preprocessor argument (`tokenizer` or `feature_extractor`).")
-        if (pipe.task != self.task) and not (self.task == "translation" and pipe.task.startswith("translation")):
-            raise ValueError(
-                f"Incompatible `model_or_pipeline`. Please specify `model_or_pipeline` compatible with the `{self.task}` task."
-            )
-        return pipe
+        pass
 
     def prepare_metric(self, metric: Union[str, EvaluationModule]):
         """
@@ -496,23 +342,10 @@ class Evaluator(ABC):
         >>> evaluator("text-classification").prepare_metric("accuracy")
         ```
         """
-        # Prepare metric.
-        if metric is None:
-            if self.default_metric_name is None:
-                raise ValueError(
-                    "`Evaluator` doesn't specify a default metric. Please specify a valid `metric` argument."
-                )
-            metric = load(self.default_metric_name)
-        elif isinstance(metric, str):
-            metric = load(metric)
-
-        return metric
+        pass
 
     def call_pipeline(self, pipe, *args, **kwargs):
-        start_time = perf_counter()
-        pipe_output = pipe(*args, **kwargs, **self.PIPELINE_KWARGS)
-        end_time = perf_counter()
-        return pipe_output, self._compute_time_perf(start_time, end_time, len(pipe_output))
+        pass
 
     def compute_metric(
         self,
@@ -524,21 +357,4 @@ class Evaluator(ABC):
         random_state: Optional[int] = None,
     ):
         """Compute and return metrics."""
-        result = metric.compute(**metric_inputs, **self.METRIC_KWARGS)
-
-        if strategy == "bootstrap":
-            metric_keys = result.keys()
-            bootstrap_dict = self._compute_confidence_interval(
-                metric,
-                metric_inputs,
-                metric_keys,
-                confidence_level,
-                n_resamples,
-                random_state,
-            )
-            for key in metric_keys:
-                bootstrap_dict[key]["score"] = result[key]
-
-            return bootstrap_dict
-
-        return result
+        pass

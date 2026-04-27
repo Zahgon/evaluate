@@ -86,10 +86,7 @@ class AudioClassificationEvaluator(Evaluator):
         super().__init__(task, default_metric_name=default_metric_name)
 
     def predictions_processor(self, predictions, label_mapping):
-        pred_label = [max(pred, key=lambda x: x["score"])["label"] for pred in predictions]
-        pred_label = [label_mapping[pred] if label_mapping is not None else pred for pred in pred_label]
-
-        return {"predictions": pred_label}
+        pass
 
     @add_start_docstrings(EVALUTOR_COMPUTE_START_DOCSTRING)
     @add_end_docstrings(EVALUATOR_COMPUTE_RETURN_DOCSTRING, TASK_DOCUMENTATION)
@@ -123,23 +120,4 @@ class AudioClassificationEvaluator(Evaluator):
             We want to map class labels defined by the model in the pipeline to values consistent with those
             defined in the `label_column` of the `data` dataset.
         """
-
-        result = super().compute(
-            model_or_pipeline=model_or_pipeline,
-            data=data,
-            subset=subset,
-            split=split,
-            metric=metric,
-            tokenizer=tokenizer,
-            feature_extractor=feature_extractor,
-            strategy=strategy,
-            confidence_level=confidence_level,
-            n_resamples=n_resamples,
-            device=device,
-            random_state=random_state,
-            input_column=input_column,
-            label_column=label_column,
-            label_mapping=label_mapping,
-        )
-
-        return result
+        pass

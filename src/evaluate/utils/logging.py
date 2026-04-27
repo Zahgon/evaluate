@@ -25,7 +25,10 @@ from logging import WARN  # NOQA
 from logging import WARNING  # NOQA
 from typing import Optional
 
-from tqdm import auto as tqdm_lib
+try:
+    from tqdm import auto as tqdm_lib
+except ImportError:
+    tqdm_lib = None
 
 
 log_levels = {
@@ -44,42 +47,29 @@ def _get_default_logging_level():
     If EVALUATE_VERBOSITY env var is set to one of the valid choices return that as the new default level.
     If it is not - fall back to ``_default_log_level``
     """
-    env_level_str = os.getenv("EVALUATE_VERBOSITY", None)
-    if env_level_str:
-        if env_level_str in log_levels:
-            return log_levels[env_level_str]
-        else:
-            logging.getLogger().warning(
-                f"Unknown option EVALUATE_VERBOSITY={env_level_str}, "
-                f"has to be one of: { ', '.join(log_levels.keys()) }"
-            )
-    return _default_log_level
+    pass
 
 
 def _get_library_name() -> str:
-    return __name__.split(".")[0]
+    pass
 
 
 def _get_library_root_logger() -> logging.Logger:
-    return logging.getLogger(_get_library_name())
+    pass
 
 
 def _configure_library_root_logger() -> None:
     # Apply our default configuration to the library root logger.
-    library_root_logger = _get_library_root_logger()
-    library_root_logger.setLevel(_get_default_logging_level())
+    pass
 
 
 def _reset_library_root_logger() -> None:
-    library_root_logger = _get_library_root_logger()
-    library_root_logger.setLevel(logging.NOTSET)
+    pass
 
 
 def get_logger(name: Optional[str] = None) -> logging.Logger:
     """Return a logger with the specified name."""
-    if name is None:
-        name = _get_library_name()
-    return logging.getLogger(name)
+    pass
 
 
 def get_verbosity() -> int:
@@ -95,7 +85,7 @@ def get_verbosity() -> int:
     >     - `evaluate.logging.INFO`
     >     - `evaluate.logging.DEBUG`
     """
-    return _get_library_root_logger().getEffectiveLevel()
+    pass
 
 
 def set_verbosity(verbosity: int) -> None:
@@ -104,7 +94,7 @@ def set_verbosity(verbosity: int) -> None:
         verbosity:
             Logging level, e.g., `evaluate.logging.DEBUG` and `evaluate.logging.INFO`.
     """
-    _get_library_root_logger().setLevel(verbosity)
+    pass
 
 
 def set_verbosity_info():
@@ -114,7 +104,7 @@ def set_verbosity_info():
 
     Shortcut to `evaluate.logging.set_verbosity(evaluate.logging.INFO)`.
     """
-    return set_verbosity(INFO)
+    pass
 
 
 def set_verbosity_warning():
@@ -124,7 +114,7 @@ def set_verbosity_warning():
 
     Shortcut to `evaluate.logging.set_verbosity(evaluate.logging.WARNING)`.
     """
-    return set_verbosity(WARNING)
+    pass
 
 
 def set_verbosity_debug():
@@ -134,7 +124,7 @@ def set_verbosity_debug():
 
     Shortcut to `evaluate.logging.set_verbosity(evaluate.logging.DEBUG)`.
     """
-    return set_verbosity(DEBUG)
+    pass
 
 
 def set_verbosity_error():
@@ -144,14 +134,14 @@ def set_verbosity_error():
 
     Shortcut to `evaluate.logging.set_verbosity(evaluate.logging.ERROR)`.
     """
-    return set_verbosity(ERROR)
+    pass
 
 
 def disable_propagation() -> None:
     """Disable propagation of the library log outputs.
     Note that log propagation is disabled by default.
     """
-    _get_library_root_logger().propagate = False
+    pass
 
 
 def enable_propagation() -> None:
@@ -159,7 +149,7 @@ def enable_propagation() -> None:
     Please disable the Hugging Face Evaluate library's default handler to prevent double logging if the root logger has
     been configured.
     """
-    _get_library_root_logger().propagate = True
+    pass
 
 
 # Configure the library root logger at the module level (singleton-like)
@@ -179,7 +169,7 @@ class EmptyTqdm:
         """Return empty function."""
 
         def empty_fn(*args, **kwargs):  # pylint: disable=unused-argument
-            return
+            pass
 
         return empty_fn
 
@@ -201,13 +191,10 @@ class _tqdm_cls:
             return EmptyTqdm(*args, **kwargs)
 
     def set_lock(self, *args, **kwargs):
-        self._lock = None
-        if _tqdm_active:
-            return tqdm_lib.tqdm.set_lock(*args, **kwargs)
+        pass
 
     def get_lock(self):
-        if _tqdm_active:
-            return tqdm_lib.tqdm.get_lock()
+        pass
 
 
 tqdm = _tqdm_cls()
@@ -215,16 +202,14 @@ tqdm = _tqdm_cls()
 
 def is_progress_bar_enabled() -> bool:
     """Return a boolean indicating whether tqdm progress bars are enabled."""
-    return bool(_tqdm_active)
+    pass
 
 
 def enable_progress_bar():
     """Enable tqdm progress bar."""
-    global _tqdm_active
-    _tqdm_active = True
+    pass
 
 
 def disable_progress_bar():
     """Enable tqdm progress bar."""
-    global _tqdm_active
-    _tqdm_active = False
+    pass

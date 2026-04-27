@@ -44,7 +44,7 @@ class TextGenerationEvaluator(Evaluator):
         Returns:
             `dict`: All the generated texts are flattened and stored under the "data" key.
         """
-        return {"data": [pred[f"{self.predictions_prefix}_text"] for pred_list in predictions for pred in pred_list]}
+        pass
 
     def __init__(self, task="text-generation", default_metric_name=None, predictions_prefix: str = "generated"):
         super().__init__(task=task, default_metric_name=default_metric_name)
@@ -63,7 +63,4 @@ class TextGenerationEvaluator(Evaluator):
             `dict`:  metric inputs.
             `list`:  pipeline inputs.
         """
-
-        self.check_required_columns(data, {"input_column": input_column})
-
-        return {}, DatasetColumn(data, input_column)
+        pass
